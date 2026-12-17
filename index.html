@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="mẹo viết code nhanh(dành cho dev)" content=" Copy 1 dòng tương tự như `</abc>…<abc>` sau đó dán ở dưới hoặc trên sau đó đổi tên thay đổi (giảm thời gian xuống còn 45-80%!) cũng là ví do rất nhiều code tương tự như nhau. (áp dụng gần như tất cả mọi thứ) [có 1 dòng cde mẫu cực chuẩn tại file .md nhưng chỉ có trong dự án của chúng tôi.]">
+<meta name="game-name" content="Phước Vinh 3D">
+<meta name="᪳" content="᪽">
+<meta name="author" content="Thiên">
+<meta name="development-tool" content="A Code,Code Studio">
+<meta name="planning-date" content="2026-07-11">
+<meta name="location" content="Phước Vinh, Tây Ninh, Việt Nam">
+<meta name="project-version" content="2.0.0">
+<meta name="project-status" content="completed">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phước Vinh 3D</title>
+<link rel="icon" type="image/jpeg" href="/photo/favicon.jpg">
+<style>
+    html, body {
+        margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+        background: #87ceeb; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    canvas { display: block; }
+    #ui-layer { position: absolute; inset: 0; pointer-events: none; z-index: 10; }
+    #crosshair {
+        position: absolute; top: 50%; left: 50%;
+        width: 8px; height: 8px; background: rgba(255,255,255,0.9);
+        border: 1px solid #000; border-radius: 50%; transform: translate(-50%, -50%);
+        pointer-events: none; display: none;}
+    #hud {
+        position: absolute; top: 50%; right: 16px; transform: translateY(-50%); padding: 15px 18px;
+        background: rgba(0,0,0,0.92); color: #fff; border-radius: 12px;
+        border: 2px solid #ffeb3b; font-size: 14px; font-weight: bold;
+        box-shadow: 0 4px 14px rgba(0,0,0,0.55); display: none; z-index: 10020;
+        min-width: 230px; max-width: min(340px, 86vw); max-height: 78vh; overflow-y: auto; pointer-events: auto;}
+    .hud-item { margin-bottom: 6px; display: flex; justify-content: space-between; }
+    .hud-val { color: #4caf50; }
+    .hud-val-money { color: #ffeb3b; }
+    .hud-val-red { color: #ff5722; }
+    #loading {
+        position: absolute; top: 20px; left: 20px; padding: 15px 25px;
+        background: rgba(0,0,0,0.8); color: #fff; border-radius: 8px; z-index: 100;}
+    #loading h3 { margin: 0 0 8px 0; color: #4caf50; }
+    #deviceSelect {
+        position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+        background: rgba(0,0,0,0.9); z-index: 999; pointer-events: auto;}
+    #deviceBox {
+        background: #1e1e1e; padding: 30px; border-radius: 12px; width: 360px; text-align: center;
+        color: white; border: 1px solid #444;}
+    #deviceBox h2 { margin-top: 0; color: #ffeb3b; }
+    #deviceBox p { color: #ccc; margin-bottom: 20px; font-size: 13px; text-align: left; line-height: 1.5; }
+    .btn {
+        width: 100%; padding: 14px; margin-top: 12px; border: none; border-radius: 8px;
+        cursor: pointer; font-size: 16px; font-weight: bold; transition: 0.2s;}
+    .desktop { background: #4caf50; color: white; }
+    .mobile { background: #2196f3; color: white; }
+    #joystick-zone {
+        position: absolute; bottom: 30px; left: 30px; width: 140px; height: 140px;
+        background: rgba(255,255,255,0.1); border-radius: 50%;
+        display: none; pointer-events: auto; border: 2px solid rgba(255,255,255,0.3);}
+    #stick {
+        position: absolute; left: 45px; top: 45px; width: 50px; height: 50px;
+        border-radius: 50%; background: rgba(255,255,255,0.6);}
+    #look-zone {
+        position: absolute; top: 0; right: 0; width: 50%; height: 100%;
+        display: none; pointer-events: auto; touch-action: none;}
+    #interactBtn {
+        position: absolute; bottom: 40px; right: 40px; width: 85px; height: 85px;
+        background: rgba(255, 152, 0, 0.95); color: white; border-radius: 50%;
+        border: 3px solid #fff; font-size: 13px; font-weight: bold; display: none;
+        pointer-events: auto; box-shadow: 0 4px 10px rgba(0,0,0,0.5); z-index: 50;}
+
+
+    #nmOverlay {
+        position: absolute; inset: 0; z-index: 8900; pointer-events: none;
+        background: radial-gradient(ellipse at center, transparent 30%, rgba(30,0,60,0.85) 100%);
+        display: none; transition: opacity 0.5s;}
+    #nmWarnText {
+        position: absolute; top: 20%; left: 50%; transform: translateX(-50%);
+        color: #ff4500; font-size: 20px; font-weight: bold;
+        text-shadow: 0 0 20px #ff6600, 0 0 40px #ff3300, 2px 2px 0 #000;
+        text-align: center; pointer-events: none; display: none; z-index: 8901;
+        line-height: 1.9; max-width: 90%;
+        animation: nmFlicker 1.5s infinite;}
+    #nmJumpscare {
+        position: absolute; inset: 0; background: rgba(70,0,110,0.6);
+        display: none; z-index: 9998; pointer-events: none;
+        align-items: center; justify-content: center; color: white;
+        font-size: 62px; font-weight: bold; text-shadow: 5px 5px 0 #000, 0 0 30px #aa00ff;
+        flex-direction: column; gap: 12px;}
+    @keyframes nmFlicker {
+        0%, 100% { opacity: 1; } 45% { opacity: 0.7; } 50% { opacity: 1; } 75% { opacity: 0.85; }}
+    #instructions {
+        position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+        color: white; background: rgba(0,0,0,0.7); padding: 10px 20px; border-radius: 20px;
+        font-size: 13px; display: none; pointer-events: none; text-align: center;}
+    #actionText {
+        position: absolute; top: 55%; left: 50%; transform: translateX(-50%);
+        color: #fff; font-size: 18px; font-weight: bold; text-shadow: 2px 2px 2px #000;
+        background: rgba(0,0,0,0.6); padding: 8px 16px; border-radius: 6px;
+        display: none; pointer-events: none; z-index: 20; text-align: center; max-width: 80%;}
+    #jumpscare {
+        position: absolute; inset: 0; background: rgba(255,0,0,0.4);
+        display: none; z-index: 9999; pointer-events: none;
+        align-items: center; justify-content: center; color: white;
+        font-size: 80px; font-weight: bold; text-shadow: 5px 5px 0 #000;}
+    #debugPanel {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(0, 0, 0, 0.7);
+        color: #00ff00;
+        font-family: monospace;
+        font-size: 14px;
+        padding: 10px 15px;
+        border-radius: 8px;
+        border: 1px solid #00ff00;
+        z-index: 9999;
+        pointer-events: none;
+        display: none;}
+    .debug-item { margin-bottom: 5px; }
+    .debug-label { color: #fff; font-weight: bold; }
+    .checkbox-container {
+        display: block;
+        margin: 15px 0;
+        color: #4caf50;
+        font-size: 14px;
+        cursor: pointer;
+        text-align: center;}
+    #achievement-popup {
+        position: absolute;
+        bottom: 30px;
+        left: 30px;
+        background: linear-gradient(135deg, rgba(20, 20, 30, 0.95), rgba(40, 40, 60, 0.95));
+        border: 2px solid #ffd700;
+        border-radius: 12px;
+        color: #fff;
+        padding: 15px 20px;
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.7);
+        z-index: 9990;
+        transform: translateX(-120%);
+        transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        pointer-events: none;
+        max-width: 320px;}
+    #achievement-popup.show {
+        transform: translateX(0);}
+    .ach-icon {
+        font-size: 36px;
+        background: rgba(255, 215, 0, 0.2);
+        width: 55px;
+        height: 55px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 1px solid #ffd700;
+        flex-shrink: 0;}
+    .ach-text h4 {
+        margin: 0 0 4px 0;
+        color: #ffd700;
+        font-size: 15px;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;}
+    .ach-text p {
+        margin: 0;
+        color: #e0e0e0;
+        font-size: 13px;
+        line-height: 1.3;}
+    .ach-reward {
+        margin-top: 4px;
+        color: #4caf50;
+        font-weight: bold;
+        font-size: 12px;}
+#music-shop {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(20, 20, 30, 0.95); border: 2px solid #00bcd4; border-radius: 10px;
+    padding: 20px; color: white; display: none; z-index: 1000; min-width: 300px;}
+#music-shop h3 { margin-top: 0; color: #00bcd4; text-align: center; }
+#song-list {
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 5px;}
+.song-btn {
+    display: block; width: 100%; padding: 10px; margin-bottom: 8px;
+    background: #333; color: white; border: 1px solid #555; cursor: pointer; border-radius: 5px;}
+.song-btn:hover { background: #00bcd4; color: black; font-weight: bold; }
+#close-shop { background: #f44336; margin-top: 15px; }
+#settingsBtn {
+    position: absolute;
+    top: 20px;
+    left: 20px;
+    padding: 5px 8px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 9px;
+    cursor: pointer;
+    z-index: 9990;
+    font-weight: bold;
+    display: none;}
+#settingsBtn:hover { background: #4caf50; }
+#settingsModal {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    pointer-events: auto;}
+.settings-content {
+    background: #1e1e1e;
+    padding: 25px;
+    border-radius: 12px;
+    color: white;
+    min-width: 320px;
+    border: 1px solid #444;
+    text-align: left;
+    max-height: 85vh;
+    overflow-y: auto;}
+.settings-content h3 {
+    color: #ffeb3b;
+    margin-top: 0;
+    text-align: center;}
+.settings-content label {
+    display: block;
+    margin: 15px 0;
+    font-size: 15px;}
+.settings-content input[type="range"] {
+    width: 100%;
+    margin-top: 8px;}
+#closeSettingsBtn {
+    background: #f44336;
+    color: white;
+    border: none;
+    padding: 12px;
+    width: 100%;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    margin-top: 15px;
+    font-size: 16px;}
+#closeSettingsBtn:hover { background: #d32f2f; }
+#chatBtn {
+    position: absolute;
+    top: 60px;
+    left: 20px;
+    padding: 5px 8px;
+    background: rgba(0, 0, 0, 0.7);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 9px;
+    cursor: pointer;
+    z-index: 9990;
+    font-weight: bold;
+    display: none;}
+#chatBtn:hover { background: #00bcd4; }
+#chatBox {
+    position: absolute;
+    bottom: 80px;
+    left: 20px;
+    width: 280px;
+    background: rgba(20, 20, 30, 0.85);
+    border: 2px solid #00bcd4;
+    border-radius: 8px;
+    display: none; 
+    flex-direction: column;
+    z-index: 9990;
+    padding: 12px;
+    pointer-events: auto;}
+#chatMessages {
+    height: 150px;
+    overflow-y: auto;
+    color: white;
+    margin-bottom: 10px;
+    font-size: 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;}
+#chatInput { padding: 8px; border-radius: 4px; border: none; outline: none; background: #fff; color: #000; }
+#sendChatBtn { padding: 8px; margin-top: 5px; background: #00bcd4; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; color: #fff;}
+#sendChatBtn:hover { background: #008ba3; }
+.multi-panel { margin-top: 15px; border-top: 1px solid #444; padding-top: 15px; }
+.multi-input { flex: 1; padding: 12px; border-radius: 5px; border: none; outline:none; }
+
+.connection-settings{margin-top:16px;padding:12px;border:1px solid #444;border-radius:10px;background:#151515}
+.connection-settings h4{margin:0 0 5px;color:#00bcd4;font-size:15px}
+.connection-help{margin:0 0 10px;color:#aaa;font-size:11px}
+#hardwareConnectionButtons{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+#hardwareConnectionButtons button{position:static!important;width:100%!important;padding:8px!important;border:0;border-radius:6px;color:#fff;cursor:pointer}
+#connectionStatusList [id^="status-"]{position:static!important;margin-top:5px;padding:5px 7px!important;font-size:11px!important}
+#net-shop {position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);background: rgba(20, 20, 30, 0.95); border: 2px solid #00bcd4; border-radius: 10px;padding: 20px; color: white; display: none; z-index: 12000; min-width: 320px; pointer-events: auto;}
+#net-shop h3 { margin-top: 0; color: #00bcd4; text-align: center; }
+#net-game-list {max-height: 250px;overflow-y: auto;padding-right: 5px;}.net-game-btn {display: block; width: 100%; padding: 10px; margin-bottom: 8px;background: #333; color: white; border: 1px solid #555; cursor: pointer; border-radius: 5px;text-align: left;}.net-game-btn:hover { background: #00bcd4; color: black; font-weight: bold; }
+#close-net-shop { background: #f44336; margin-top: 15px; width: 100%; padding: 10px; border: none; border-radius: 5px; color: white; cursor: pointer; font-weight: bold; }
+#currency-shop {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+    background: rgba(20, 20, 30, 0.95); border: 2px solid #ff9800; border-radius: 10px;
+    padding: 20px; color: white; display: none; z-index: 1000; min-width: 360px;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+#currency-shop h3 { margin-top: 0; color: #ff9800; text-align: center; }
+#currency-list {
+    max-height: 250px;
+    overflow-y: auto;
+    padding-right: 5px;
+    margin-top: 10px;
+}
+.currency-item-btn {
+    display: block; width: 100%; padding: 10px; margin-bottom: 8px;
+    background: #333; color: white; border: 1px solid #555; cursor: pointer; border-radius: 5px;
+    text-align: left; transition: 0.2s;
+}
+.currency-item-btn:hover { background: #ff9800; color: black; font-weight: bold; }
+#close-currency-shop { background: #f44336; margin-top: 15px; width: 100%; padding: 10px; border: none; border-radius: 5px; color: white; cursor: pointer; font-weight: bold; }
+
+    #inventoryBtn { position:absolute; top:20px; right:20px; z-index:10010; display:none; pointer-events:auto; padding:10px 14px; border:2px solid #fff; border-radius:10px; background:rgba(0,0,0,.78); color:#fff; font-size:16px; font-weight:700; }
+    #inventoryBtn:active { transform:scale(.96); }
+    #gameMenuModal { position:absolute; inset:0; z-index:20000; display:none; align-items:center; justify-content:center; padding:18px; background:rgba(0,0,0,.72); pointer-events:auto; }
+    #gameMenuCard { width:min(440px,94vw); max-height:82vh; overflow:auto; padding:20px; border:2px solid #00bcd4; border-radius:15px; color:#fff; background:linear-gradient(145deg,#202b35,#10151b); box-shadow:0 12px 40px #0009; }
+    #gameMenuTitle { margin:0 0 14px; color:#80deea; text-align:center; font-size:20px; }
+    #gameMenuOptions { display:grid; gap:9px; }
+    .game-menu-option { display:flex; flex-direction:column; gap:5px; width:100%; padding:12px 14px; border:1px solid #52616d; border-radius:9px; background:#293640; color:#fff; text-align:left; cursor:pointer; }
+    .game-menu-option strong { font-size:15px; }
+    .game-menu-option small { color:#c2d0d8; font-size:12px; }
+    .game-menu-option:active { background:#087e8b; }
+    .game-menu-option:disabled { opacity:.4; cursor:not-allowed; }
+    #closeGameMenu { width:100%; margin-top:12px; padding:11px; border:0; border-radius:8px; background:#b83232; color:white; font-weight:bold; }
+    #inventoryBtn, #settingsBtn, #chatBtn, #interactBtn, #joystick-zone, #look-zone, #ui-layer, #hud, #chatBox { transition:opacity .15s ease; }
+    body.ui-hidden #inventoryBtn, body.ui-hidden #settingsBtn, body.ui-hidden #chatBtn, body.ui-hidden #interactBtn, body.ui-hidden #joystick-zone, body.ui-hidden #look-zone, body.ui-hidden #ui-layer, body.ui-hidden #hud, body.ui-hidden #chatBox, body.ui-hidden #achievement-popup, body.ui-hidden #debugPanel, body.ui-hidden #nmWarnText { opacity:.025 !important; visibility:visible !important; pointer-events:auto !important; }
+    @media (max-width:600px) { #hud { right:3vw; min-width:0; width:84vw; font-size:13px; } #gameMenuCard { padding:15px; } #inventoryBtn { top:12px; right:12px; } }
+
+</style>
+<script>
+(function checkCompatibility() {function getWebGLStatus() {try {var canvas = document.createElement('canvas');return !!(window.WebGLRenderingContext && (canvas.getContext('webgl') || canvas.getContext('experimental-webgl')));} catch (e) {return false;}}
+function getJSStatus() {try {eval("const a = () => {}; class Test {}");return true;} catch (e) {return false;}}
+var isWebGLSupported = getWebGLStatus();
+var isJSModernSupported = getJSStatus();
+var ua = navigator.userAgent;
+var ThietBi = "Thiết bị của bạn";
+var ViDo = [];
+if (/Viera|SmartTV|Tizen|webOS|NetCast|TV/i.test(ua)) {if (/Viera/i.test(ua)) ThietBi = "Smart TV Panasonic (Viera)";else if (/Tizen/i.test(ua)) ThietBi = "Smart TV Samsung";else if (/webOS/i.test(ua)) ThietBi = "Smart TV LG";else ThietBi = "Smart TV";} else {ThietBi = "Trình duyệt hiện tại";}if (!isWebGLSupported) {ViDo.push("Không hỗ trợ đồ họa WebGL (Three.js)");}if (!isJSModernSupported) {ViDo.push("Trình duyệt quá cũ, không hỗ trợ JavaScript (ES6+)");}if (ViDo.length > 0) {var viDoText = ViDo.join(" và ");window.addEventListener('DOMContentLoaded', function() {document.body.innerHTML = `<div style="background:#0d1117; color:#c9d1d9; height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; font-family: monospace, sans-serif; text-align:center; padding:20px; box-sizing:border-box;"><div style="background:#161b22; border:1px solid #30363d; border-radius:12px; padding:30px; max-width:600px; width:100%;"><h2 style="color:#f85149; margin-top:0; font-size:22px;">${ThietBi} Không Tương Thích</h2><p style="font-size:16px; color:#8b949e; margin:20px 0; line-height:1.6;">Trang web không thể khởi chạy vì <b style="color:#e6edf3;">${viDoText}</b>.</p><div style="background:#0d1117; border-left:4px solid #f85149; padding:12px; text-align:left; margin-bottom:20px; font-size:13px; color:#8b949e; overflow-x:auto;"><code>User-Agent: ${ua}</code></div><p style="color:#58a6ff; font-size:14px; margin-bottom:0;">💡 Hãy Thử Đổi Trình duyệt/Thiết bị khác để trải nghiệm.</p></div></div>`;});}})();
+</script>
+<noscript>
+<div style="position:fixed; top:0; left:0; width:100%; height:100%; background:#000; color:#fff; z-index:9999; display:flex; align-items:center; justify-content:center; text-align:center; font-family:sans-serif;">
+<div><h1>LỖI TRUY CẬP</h1><p>Vui lòng bật JavaScript để xem nội dung trang web này.(nếu bạn không chủ động tắt hãy kiểm tra trình duyệt của bạn có hỡ trợ không)</p></div></div>
+</noscript>
+</head>
+<body>
+<audio id="bgMusic" src="audio/background_music-game.ogg" loop preload="auto"></audio>
+<div id="loading">
+    <h3>Phước Vinh 3D</h3>
+    <div id="loadText">Đang đồng bộ bản đồ…</div></div>
+<div id="jumpscare">ÔNG BA ĐỒNG!!</div>
+<div id="nmOverlay"></div>
+<div id="nmWarnText"></div>
+<div id="debugPanel">
+    <div class="debug-item"><span class="debug-label">Trạng thái:</span> <span id="debugStatus">Khởi tạo...</span></div>
+    <div class="debug-item"><span class="debug-label">FPS:</span> <span id="debugFPS">0</span></div>
+    <div class="debug-item"><span class="debug-label">Tọa độ:</span> <span id="debugCoords">X: 0.00 | Y: 0.00 | Z: 0.00</span></div></div>
+<div id="hud">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;color:#ffeb3b;font-size:17px;"><strong>🎒 TÚI ĐỒ</strong><button id="closeInventoryBtn" type="button" style="border:0;border-radius:6px;padding:5px 10px;background:#b83232;color:#fff;font-weight:bold;">✕</button></div>
+    <div class="hud-item"><span>🌾 Hạt giống / Lúa:</span> <span class="hud-val"><span id="seedCount">5</span> / <span id="riceCount">0</span> kg</span></div>
+<div class="hud-item"><span>🥜 Hạt điều:</span> <span class="hud-val" id="cashewCount">0</span> kg</div>
+
+<div class="hud-item"><span>🐟 Cá:</span> <span class="hud-val" id="fishCount">0</span>con</div>
+    <div class="hud-item"><span>🍜 Mì gói:</span> <span class="hud-val" id="noodleCount">0</span> gói</div>
+    <div class="hud-item"><span>🍲 Món ăn:</span> <span class="hud-val" id="cookedMealCount">0</span> suất</div>
+    <div class="hud-item"><span>📺 Đồ gia dụng:</span> <span class="hud-val" id="applianceCount">10</span> món</div>
+    <div class="hud-item"><span>💵 Tiền:</span> <span class="hud-val-money"><span id="moneyCount">100000</span> đ</span></div>
+    <div class="hud-item"><span>📉 Nợ chủ nợ:</span> <span class="hud-val-red"><span id="debtCount">20000000</span> ₫</span></div>
+    <div class="hud-item"><span>📊 Lạm phát:</span> <span class="hud-val-red" id="inflationText">100%</span></div>
+    <div class="hud-item"><span>📅 Ngày:</span> <span style="color: #00ffff;" id="dayText">1</span></div>
+    <div class="hud-item"><span>🕐 Thời điểm:</span> <span style="color:#ffd54f;" id="dayPhaseText">☀️ Ban ngày</span></div></div>
+<button id="inventoryBtn" aria-label="Túi đồ">🎒</button>
+<div id="gameMenuModal" role="dialog" aria-modal="true" aria-labelledby="gameMenuTitle"><div id="gameMenuCard"><h3 id="gameMenuTitle">Menu</h3><div id="gameMenuOptions"></div><button id="closeGameMenu">Đóng</button></div></div>
+<div id="deviceSelect">
+    <div id="deviceBox">
+        <h2>Phước Vinh 3D</h2>
+      <p>Ừm nó chỉ là game bình thường</p>
+         <label class="checkbox-container">
+<input type="checkbox" id="showDebugToggle"> Bật thông số kỹ thuật
+</label>
+        <button id="desktopBtn" class="btn desktop">Chơi Máy tính (Phím/Chuột)</button>
+        <button id="mobileBtn" class="btn mobile">Chơi Điện thoại</button>
+    </div>
+</div>
+<div id="achievement-popup">
+    <div class="ach-icon" id="achIcon">🏆</div>
+    <div class="ach-text">
+        <h4 id="achTitle">Thành tựu mới!</h4>
+        <p id="achDesc">Mô tả chi tiết thành tựu...</p>
+        <div class="ach-reward" id="achRewardText">+50,000 đ</div></div></div>
+<div id="ui-layer">
+    <div id="crosshair"></div>
+    <div id="instructions">WASD: Đi | E: Tương tác</div>
+    <div id="actionText">Nhấn E để nói chuyện</div></div>
+<div id="music-shop">
+    <h3>Tiệm Băng Đĩa Nhạc</h3>
+    <div id="song-list"></div>
+    <button id="close-shop" class="song-btn">Đóng cửa hàng</button>
+</div>
+<button id="settingsBtn">⚙️</button>
+<div id="settingsModal">
+    <div class="settings-content">
+        <h3>Cài đặt Hệ thống</h3>
+        <label>
+            <input type="checkbox" id="settingDebugToggle"> Hiển thị thông số kỹ thuật
+        </label>
+        <label>
+            <input type="checkbox" id="settingThirdPerson"> Góc nhìn thứ ba
+        </label>
+        <label>
+            <input type="checkbox" id="settingHideUI"> Ẩn toàn bộ giao diện
+        </label>
+        <label>
+            FOV: <span id="fovValue">60°</span>
+            <input type="range" id="settingFov" min="10" max="180" step="1" value="60">
+        </label>
+        <label>
+            Âm lượng nhạc nền: <span id="volValue">45%</span>
+            <input type="range" id="settingVolume" min="0" max="1" step="0.05" value="0.45">
+        </label>
+<div id="modPanel" class="connection-settings">
+            <h4>Quản Lý Font</h4>
+            <div style="margin-bottom: 12px;">
+                <p class="connection-help">Chỉ nhận file font chữ phổ biến</p>
+                <div style="display: flex; gap: 5px;">
+                    <input type="file" id="modFileInput" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" style="flex: 1; padding: 8px; border-radius: 4px; border: 1px solid #555; background: #222; color: #fff;">
+                    <button id="uploadModBtn" style="padding: 8px 15px; background: #4caf50; color: white; border: none; border-radius: 4px; cursor: pointer; font-weight: bold;">➕ Thêm</button>
+                </div>
+                <div id="modUploadStatus" style="color: #4caf50; font-size: 11px; margin-top: 5px;"></div>
+            </div>
+            <div id="modsList" style="max-height: 200px; overflow-y: auto; background: #0a0a0a; padding: 10px; border-radius: 4px; border: 1px solid #333;">
+                <div style="color: #888; text-align: center; padding: 20px; font-size: 12px;">Chưa có mod nào</div>
+            </div>
+        </div>
+        <button id="closeSettingsBtn">Đóng</button></div></div>
+<div id="joystick-zone"><div id="stick"></div></div>
+<div id="look-zone"></div>
+<button id="interactBtn">Tương tác</button>
+
+<button id="chatBtn">💬</button>
+<div id="chatBox">
+<div id="chatMessages"></div>
+<input type="text" id="chatInput" placeholder="Nhập tin nhắn…">
+<button id="sendChatBtn">Gửi tin nhắn</button></div>
+<div id="net-shop">
+<h3>Danh Sách Game</h3>
+<div id="net-game-list"></div>
+<button id="close-net-shop">Đóng máy</button></div>
+<div id="pcScreenModal" style="position: absolute; inset: 0; background: rgba(0,0,0,0.85); display: none; align-items: center; justify-content: center; z-index: 99999; pointer-events: auto;">
+    <div style="width: 800px; height: 500px; background: #1e1e2e; border: 4px solid #333; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; position: relative;">
+        <div style="background: #11111b; color: #cdd6f4; padding: 8px 15px; display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #45475a;">
+            <span id="miniGameTitle">Đang chơi game…</span>
+            <button onclick="closeMiniGame()" style="background: #f38ba8; color: #11111b; border: none; font-weight: bold; width: 28px; height: 28px; border-radius: 50%; cursor: pointer;">X</button>
+        </div>
+        <div style="flex: 1; background: #000; position: relative;">
+            <iframe id="miniGameIframe" style="width: 100%; height: 100%; border: none;"></iframe>
+        </div>
+    </div>
+</div>
+<div id="currency-shop">
+    <h3>💱 Quầy Đổi Ngoại Tệ Nội Bộ Xã Phước Vinh</h3>
+    <p style="font-size: 11px; color: #aaa; text-align: center; margin: 5px 0;">Chọn loại ngoại tệ muốn giao dịch (Mua vào / Bán ra)</p>
+    <div id="currency-list"></div>
+    <div style="margin-top: 12px; background: #111; padding: 10px; border-radius: 6px; font-size: 13px; border: 1px dashed #444;" id="walletSummary">
+        Ví của bạn: Đang tải...
+    </div>
+    <button id="close-currency-shop">Đóng quầy</button>
+</div>
+<script type="module" src="JavaScript/game.js"></script>
+<script src="JavaScript/AI-CHAT_GAME.js"></script>
+<script src="JavaScript/mod.js"></script>
+</body>
+</html>
